@@ -4,6 +4,8 @@ import { auth } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { uploadDocument } from "@/services/documents/upload";
 import { MAX_UPLOAD_BYTES } from "@/services/documents/validation";
+import { enforceRateLimit } from "@/services/rate-limit";
+import { RATE_LIMITS } from "@/services/rate-limit/policies";
 
 const MULTIPART_OVERHEAD_BYTES = 1024 * 1024;
 
@@ -19,6 +21,15 @@ export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) {
     return errorResponse("You need to log in to upload documents.", 401);
+  }
+
+  try {
+    await enforceRateLimit(RATE_LIMITS.upload, session.user.id);
+  } catch (error) {
+    if (error instanceof AppError) {
+      return errorResponse(error.message, error.status);
+    }
+    throw error;
   }
 
   const contentLength = Number(request.headers.get("content-length") ?? 0);

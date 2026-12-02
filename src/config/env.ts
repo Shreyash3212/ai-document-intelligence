@@ -17,6 +17,7 @@ const envSchema = z
     LLM_PROVIDER: z.enum(["gemini", "groq"]).default("gemini"),
     GROQ_API_KEY: z.string().optional(),
     GROQ_MODEL: z.string().optional(),
+    REDIS_URL: z.string().url().optional(),
   })
   .superRefine((value, ctx) => {
     if (value.STORAGE_PROVIDER === "s3") {

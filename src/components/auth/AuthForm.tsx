@@ -36,6 +36,10 @@ export function AuthForm({ mode }: AuthFormProps) {
         : await authClient.signIn.email({ email, password });
 
       if (result.error) {
+        if (result.error.status === 429) {
+          setError("Too many attempts. Please wait a few minutes and try again.");
+          return;
+        }
         setError(
           isRegister
             ? (result.error.message ?? "Could not create your account.")

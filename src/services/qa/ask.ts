@@ -5,7 +5,6 @@ import {
   getExtractedTextForUser,
 } from "@/services/documents/queries";
 import {
-  embedTexts,
   getInputLimits,
   getTextModelLabel,
   runPrompt,
@@ -16,6 +15,9 @@ import { verifyEvidence } from "./evidence";
 import { QUESTIONS_PER_HOUR } from "./limits";
 import { countRecentQuestions, saveQuestionAndAnswer } from "./queries";
 import type { QaResult } from "./schema";
+import { enforceRateLimit } from "@/services/rate-limit";
+import { RATE_LIMITS } from "@/services/rate-limit/policies";
+import { embedQuestion } from "@/services/cache/query-embedding";
 
 const MAX_ANSWER_CHARS = 4000;
 const TOP_K = 6;
@@ -58,7 +60,7 @@ async function answerFromRetrievedChunks(
   documentId: string,
   question: string,
 ): Promise<AnswerContext> {
-  const [queryEmbedding] = await embedTexts([question], "RETRIEVAL_QUERY");
+  const queryEmbedding = await embedQuestion(question);
   const hits = await searchChunks(userId, documentId, queryEmbedding, TOP_K);
 
   if (hits.length === 0) {
@@ -104,12 +106,19 @@ export async function askQuestion(
     throw new AppError("This document is not ready for questions yet.", 409);
   }
 
-  const recentCount = await countRecentQuestions(userId);
-  if (recentCount >= QUESTIONS_PER_HOUR) {
-    throw new AppError(
-      `You've reached the limit of ${QUESTIONS_PER_HOUR} questions per hour. Please try again later.`,
-      429,
-    );
+  await enforceRateLimit(RATE_LIMITS.questionBurst, userId);
+  const hourly = await enforceRateLimit(RATE_LIMITS.questionHour, userId);
+
+  if (hourly.degraded) {
+    // Redis is unavailable: fall back to counting stored questions.
+    const recentCount = await countRecentQuestions(userId);
+
+    if (recentCount >= QUESTIONS_PER_HOUR) {
+      throw new AppError(
+        `You've reached the limit of ${QUESTIONS_PER_HOUR} questions per hour. Please try again later.`,
+        429,
+      );
+    }
   }
 
   const { result, sourceText, promptVersion } =

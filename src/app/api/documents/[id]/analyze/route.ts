@@ -4,6 +4,8 @@ import { auth } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { isTrustedOrigin } from "@/lib/security";
 import { prepareAnalysis } from "@/services/analysis/analyze";
+import { enforceRateLimit } from "@/services/rate-limit";
+import { RATE_LIMITS } from "@/services/rate-limit/policies";
 
 function jsonError(message: string, status: number) {
   return Response.json({ error: message }, { status });
@@ -28,6 +30,7 @@ export async function POST(
   }
 
   try {
+    await enforceRateLimit(RATE_LIMITS.analyze, session.user.id);
     const run = await prepareAnalysis(session.user.id, id);
     after(run);
 
