@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+.git
+.gitignore
+.vscode
+.env*
+/storage
+/scripts
+*.md
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+npm-debug.log*
+*.tsbuildinfo
+coverage
+.DS_Store

@@ -1,0 +1,56 @@
+# syntax=docker/dockerfile:1
+
+ARG NODE_VERSION=22
+
+# ---- base ----
+FROM node:${NODE_VERSION}-bookworm-slim AS base
+WORKDIR /app
+
+# ---- deps: install all dependencies (cached until package files change) ----
+FROM base AS deps
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
+
+# ---- builder: compile the app ----
+FROM base AS builder
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+# Placeholder values exist only for this command so that env validation passes
+# during the build. They are not stored in the final image; real values are
+# supplied when the container starts.
+RUN DATABASE_URL=postgresql://build:build@localhost:5432/build \
+    BETTER_AUTH_SECRET=build-time-placeholder-0000000000000000000 \
+    GEMINI_API_KEY=build-placeholder \
+    GEMINI_MODEL=build-placeholder \
+    npm run build
+
+# ---- migrator: applies database migrations, then exits ----
+FROM base AS migrator
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json drizzle.config.ts ./
+COPY drizzle ./drizzle
+COPY src/db/schema ./src/db/schema
+USER node
+CMD ["node_modules/.bin/drizzle-kit", "migrate"]
+
+# ---- runner: the production image (kept last so it is the default target) ----
+FROM base AS runner
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+
+RUN mkdir -p /app/storage && chown node:node /app/storage
+
+COPY --from=builder --chown=node:node /app/public ./public
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+
+USER node
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+CMD ["node", "server.js"]
