@@ -43,3 +43,12 @@ yarn-error.log*
 next-env.d.ts
 
 /storage
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+terraform.tfvars
+backend.hcl
