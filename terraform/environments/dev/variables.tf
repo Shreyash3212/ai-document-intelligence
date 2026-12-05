@@ -19,3 +19,9 @@ variable "environment" {
   type    = string
   default = "dev"
 }
+
+variable "ecr_force_delete" {
+  description = "Delete ECR repositories even if they contain images (dev only)."
+  type        = bool
+  default     = true
+}
