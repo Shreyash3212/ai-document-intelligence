@@ -37,3 +37,27 @@ output "ecr_migrate_repository_url" {
 output "ecr_migrate_repository_name" {
   value = module.ecr_migrate.repository_name
 }
+
+output "db_identifier" {
+  value = one(module.database[*].identifier)
+}
+
+output "db_endpoint" {
+  value = one(module.database[*].endpoint)
+}
+
+output "db_port" {
+  value = one(module.database[*].port)
+}
+
+output "db_name" {
+  value = one(module.database[*].db_name)
+}
+
+output "db_username" {
+  value = one(module.database[*].username)
+}
+
+output "db_secret_arn" {
+  value = one(module.database[*].secret_arn)
+}

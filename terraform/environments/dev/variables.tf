@@ -25,3 +25,15 @@ variable "ecr_force_delete" {
   type        = bool
   default     = true
 }
+
+variable "enable_database" {
+  description = "Create the RDS instance. Costs money while it exists, so it is off by default."
+  type        = bool
+  default     = false
+}
+
+variable "db_instance_class" {
+  description = "RDS instance class. db.t3.micro and db.t4g.micro are eligible on the Free plan."
+  type        = string
+  default     = "db.t4g.micro"
+}
