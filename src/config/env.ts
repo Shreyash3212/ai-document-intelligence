@@ -6,7 +6,15 @@ const envSchema = z
       .enum(["development", "test", "production"])
       .default("development"),
     APP_URL: z.string().url().default("http://localhost:3000"),
-    DATABASE_URL: z.string().url(),
+
+    DATABASE_URL: z.string().url().optional(),
+    DB_HOST: z.string().optional(),
+    DB_PORT: z.coerce.number().int().positive().default(5432),
+    DB_NAME: z.string().optional(),
+    DB_USER: z.string().optional(),
+    DB_PASSWORD: z.string().optional(),
+    DB_SSL_CA_FILE: z.string().optional(),
+
     BETTER_AUTH_SECRET: z.string().min(32),
     STORAGE_PROVIDER: z.enum(["local", "s3"]).default("local"),
     AWS_REGION: z.string().optional(),
@@ -20,6 +28,20 @@ const envSchema = z
     REDIS_URL: z.string().url().optional(),
   })
   .superRefine((value, ctx) => {
+    const hasUrl = Boolean(value.DATABASE_URL);
+    const hasParts = Boolean(
+      value.DB_HOST && value.DB_NAME && value.DB_USER && value.DB_PASSWORD,
+    );
+
+    if (!hasUrl && !hasParts) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["DATABASE_URL"],
+        message:
+          "Set DATABASE_URL, or set DB_HOST, DB_NAME, DB_USER and DB_PASSWORD",
+      });
+    }
+
     if (value.STORAGE_PROVIDER === "s3") {
       for (const key of ["AWS_REGION", "AWS_S3_BUCKET"] as const) {
         if (!value[key]) {
@@ -45,8 +67,14 @@ const envSchema = z
     }
   });
 
+function withoutEmptyValues(source: NodeJS.ProcessEnv) {
+  return Object.fromEntries(
+    Object.entries(source).filter(([, value]) => value !== ""),
+  );
+}
+
 function loadEnv() {
-  const parsed = envSchema.safeParse(process.env);
+  const parsed = envSchema.safeParse(withoutEmptyValues(process.env));
 
   if (!parsed.success) {
     const details = parsed.error.issues

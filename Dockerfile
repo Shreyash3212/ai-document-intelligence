@@ -6,6 +6,10 @@ ARG NODE_VERSION=22
 FROM node:${NODE_VERSION}-bookworm-slim AS base
 WORKDIR /app
 
+# ---- rds-ca: trust bundle for TLS connections to RDS in Mumbai ----
+FROM base AS rds-ca
+ADD --chmod=0644 https://truststore.pki.rds.amazonaws.com/ap-south-1/ap-south-1-bundle.pem /certs/rds-ca-bundle.pem
+
 # ---- deps: install all dependencies (cached until package files change) ----
 FROM base AS deps
 COPY package.json package-lock.json ./
@@ -31,6 +35,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json drizzle.config.ts ./
 COPY drizzle ./drizzle
 COPY src/db/schema ./src/db/schema
+COPY --from=rds-ca /certs ./certs
 USER node
 CMD ["node_modules/.bin/drizzle-kit", "migrate"]
 
@@ -46,6 +51,7 @@ RUN mkdir -p /app/storage && chown node:node /app/storage
 COPY --from=builder --chown=node:node /app/public ./public
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+COPY --from=rds-ca --chown=node:node /certs ./certs
 
 USER node
 EXPOSE 3000
