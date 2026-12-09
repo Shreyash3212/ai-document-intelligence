@@ -38,6 +38,14 @@ output "ecr_migrate_repository_name" {
   value = module.ecr_migrate.repository_name
 }
 
+output "ecs_cluster_name" {
+  value = module.ecs_cluster.cluster_name
+}
+
+output "log_group_name" {
+  value = module.ecs_cluster.log_group_name
+}
+
 output "db_identifier" {
   value = one(module.database[*].identifier)
 }
@@ -60,4 +68,8 @@ output "db_username" {
 
 output "db_secret_arn" {
   value = one(module.database[*].secret_arn)
+}
+
+output "migrate_run_command" {
+  value = one(module.migrator[*].run_command)
 }

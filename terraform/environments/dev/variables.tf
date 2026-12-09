@@ -27,7 +27,7 @@ variable "ecr_force_delete" {
 }
 
 variable "enable_database" {
-  description = "Create the RDS instance. Costs money while it exists, so it is off by default."
+  description = "Create the RDS instance and the migrator task. Costs money while they exist, so it is off by default."
   type        = bool
   default     = false
 }
@@ -36,4 +36,10 @@ variable "db_instance_class" {
   description = "RDS instance class. db.t3.micro and db.t4g.micro are eligible on the Free plan."
   type        = string
   default     = "db.t4g.micro"
+}
+
+variable "migrate_image_tag" {
+  description = "Tag of the migrator image in ECR. Set it in terraform.tfvars."
+  type        = string
+  default     = ""
 }

@@ -1,1 +1,2 @@
 aws_profile = "docintel-tf"
+migrate_image_tag = "REPLACE-WITH-IMAGE-TAG"
