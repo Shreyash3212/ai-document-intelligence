@@ -1,0 +1,167 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  ECR_APP_REPOSITORY: docintel-dev-app
+  ECR_MIGRATE_REPOSITORY: docintel-dev-migrate
+
+jobs:
+  checks:
+    name: Lint, type-check, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          BETTER_AUTH_SECRET: ci-placeholder-secret-0000000000000000
+          GEMINI_API_KEY: ci-placeholder
+          GEMINI_MODEL: ci-placeholder
+
+      - name: Audit production dependencies (informational)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+
+  images:
+    name: Build, scan and publish images
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != '' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build app image (kept local)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: runner
+          platforms: linux/amd64
+          provenance: false
+          sbom: false
+          load: true
+          tags: docintel-app:ci
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,scope=app,mode=max
+
+      - name: Build migrator image (kept local)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: migrator
+          platforms: linux/amd64
+          provenance: false
+          sbom: false
+          load: true
+          tags: docintel-migrate:ci
+          cache-from: type=gha,scope=migrate
+          cache-to: type=gha,scope=migrate,mode=max
+
+      - name: Scan images (report HIGH and CRITICAL)
+        run: |
+          for image in docintel-app:ci docintel-migrate:ci; do
+            echo "=== $image ==="
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --no-progress --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 "$image"
+          done
+
+      - name: Scan images (fail on CRITICAL)
+        run: |
+          for image in docintel-app:ci docintel-migrate:ci; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --no-progress --severity CRITICAL --ignore-unfixed --exit-code 1 "$image"
+          done
+
+      - name: Compute image tag
+        if: env.PUBLISH == 'true'
+        run: echo "IMAGE_TAG=${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_ENV"
+
+      - name: Configure AWS credentials (short-lived, via OIDC)
+        if: env.PUBLISH == 'true'
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+
+      - name: Log in to Amazon ECR
+        if: env.PUBLISH == 'true'
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Push the scanned images
+        if: env.PUBLISH == 'true'
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          set -euo pipefail
+          docker tag docintel-app:ci "${REGISTRY}/${ECR_APP_REPOSITORY}:${IMAGE_TAG}"
+          docker tag docintel-migrate:ci "${REGISTRY}/${ECR_MIGRATE_REPOSITORY}:${IMAGE_TAG}"
+          docker push "${REGISTRY}/${ECR_APP_REPOSITORY}:${IMAGE_TAG}"
+          docker push "${REGISTRY}/${ECR_MIGRATE_REPOSITORY}:${IMAGE_TAG}"
+
+      - name: Verify the pushed images are plain manifests, not indexes
+        if: env.PUBLISH == 'true'
+        run: |
+          set -euo pipefail
+          for repository in "${ECR_APP_REPOSITORY}" "${ECR_MIGRATE_REPOSITORY}"; do
+            media=$(aws ecr describe-images --repository-name "$repository" --image-ids imageTag="${IMAGE_TAG}" --query 'imageDetails[0].imageManifestMediaType' --output text)
+            echo "$repository: $media"
+            case "$media" in
+              *index*|*list*)
+                echo "::error::$repository holds an image index. Provenance must stay off, or the ECR lifecycle rule can delete the real image."
+                exit 1
+                ;;
+            esac
+          done
+
+      - name: Write job summary
+        if: env.PUBLISH == 'true'
+        run: |
+          {
+            echo "### Images pushed to ECR"
+            echo ""
+            echo "Tag: \`${IMAGE_TAG}\`"
+            echo ""
+            echo "Set these in terraform.tfvars, then deploy with Terraform:"
+            echo ""
+            echo '```hcl'
+            echo "app_image_tag     = \"${IMAGE_TAG}\""
+            echo "migrate_image_tag = \"${IMAGE_TAG}\""
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
