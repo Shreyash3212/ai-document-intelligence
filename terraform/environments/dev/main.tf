@@ -148,3 +148,14 @@ module "observability" {
   log_group_name           = module.ecs_cluster.log_group_name
   alarm_topic_arn          = module.alerts.topic_arn
 }
+
+# Free: lets GitHub Actions push images to ECR with short-lived credentials. No stored keys.
+# Only created once github_oidc_subjects is filled in.
+module "github_oidc" {
+  count  = length(var.github_oidc_subjects) > 0 ? 1 : 0
+  source = "../../modules/github-oidc"
+
+  name             = "${var.project}-${var.environment}"
+  allowed_subjects = var.github_oidc_subjects
+  repository_arns  = [module.ecr_app.repository_arn, module.ecr_migrate.repository_arn]
+}

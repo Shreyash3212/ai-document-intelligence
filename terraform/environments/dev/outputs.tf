@@ -105,3 +105,7 @@ output "alb_dns_name" {
 output "alerts_topic_arn" {
   value = module.alerts.topic_arn
 }
+
+output "github_ci_role_arn" {
+  value = one(module.github_oidc[*].role_arn)
+}

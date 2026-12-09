@@ -114,3 +114,9 @@ variable "alarm_email" {
   type        = string
   default     = ""
 }
+
+variable "github_oidc_subjects" {
+  description = "Exact GitHub OIDC subject claims allowed to assume the CI role. Fill in from the OIDC check workflow."
+  type        = list(string)
+  default     = []
+}

@@ -6,3 +6,4 @@ gemini_model          = "REPLACE-WITH-MODEL-NAME"
 alb_allowed_cidrs     = ["0.0.0.0/0"]
 app_domain = "docintel.example.com"
 alarm_email = "you@example.com"
+github_oidc_subjects = ["repo:OWNER/REPO:ref:refs/heads/main"]
