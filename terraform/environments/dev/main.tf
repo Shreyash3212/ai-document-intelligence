@@ -123,3 +123,28 @@ module "web" {
 
   depends_on = [terraform_data.guard]
 }
+
+
+# Free, always on: the topic that alarms notify, and an optional email subscription.
+module "alerts" {
+  source = "../../modules/alerts"
+
+  name  = "${var.project}-${var.environment}"
+  email = var.alarm_email
+}
+
+# Alarms, log metric filters and a dashboard. They exist only while the app layer exists.
+module "observability" {
+  count  = var.enable_app ? 1 : 0
+  source = "../../modules/observability"
+
+  name   = "${var.project}-${var.environment}"
+  region = var.aws_region
+
+  load_balancer_arn_suffix = module.web[0].alb_arn_suffix
+  target_group_arn_suffix  = module.web[0].target_group_arn_suffix
+  cluster_name             = module.ecs_cluster.cluster_name
+  service_name             = module.web[0].service_name
+  log_group_name           = module.ecs_cluster.log_group_name
+  alarm_topic_arn          = module.alerts.topic_arn
+}

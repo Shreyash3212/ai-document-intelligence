@@ -108,3 +108,9 @@ variable "qa_mode" {
     error_message = "qa_mode must be rag or full."
   }
 }
+
+variable "alarm_email" {
+  description = "Email address that receives alarm notifications. Leave empty to create the topic without a subscription."
+  type        = string
+  default     = ""
+}

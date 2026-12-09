@@ -1,3 +1,5 @@
+export const CLIENT_IP_HEADER = "x-app-client-ip";
+
 export function getClientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
 

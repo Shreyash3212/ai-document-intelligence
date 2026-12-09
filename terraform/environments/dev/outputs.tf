@@ -101,3 +101,7 @@ output "certificate_validation_records" {
 output "alb_dns_name" {
   value = one(module.web[*].alb_dns_name)
 }
+
+output "alerts_topic_arn" {
+  value = module.alerts.topic_arn
+}
