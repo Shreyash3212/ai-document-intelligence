@@ -6,6 +6,11 @@ ARG NODE_VERSION=22
 FROM node:${NODE_VERSION}-bookworm-slim AS base
 WORKDIR /app
 
+# ---- runtime-base: Node without npm, corepack and yarn (not needed to run the app) ----
+FROM base AS runtime-base
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
+
 # ---- rds-ca: trust bundle for TLS connections to RDS in Mumbai ----
 FROM base AS rds-ca
 ADD --chmod=0644 https://truststore.pki.rds.amazonaws.com/ap-south-1/ap-south-1-bundle.pem /certs/rds-ca-bundle.pem
@@ -30,7 +35,7 @@ RUN DATABASE_URL=postgresql://build:build@localhost:5432/build \
     npm run build
 
 # ---- migrator: applies database migrations, then exits ----
-FROM base AS migrator
+FROM runtime-base AS migrator
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json drizzle.config.ts ./
 COPY drizzle ./drizzle
@@ -40,7 +45,7 @@ USER node
 CMD ["node_modules/.bin/drizzle-kit", "migrate"]
 
 # ---- runner: the production image (kept last so it is the default target) ----
-FROM base AS runner
+FROM runtime-base AS runner
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
