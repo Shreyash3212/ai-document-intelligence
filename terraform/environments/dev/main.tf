@@ -1,8 +1,9 @@
 module "network" {
   source = "../../modules/network"
 
-  name   = "${var.project}-${var.environment}"
-  region = var.aws_region
+  name              = "${var.project}-${var.environment}"
+  region            = var.aws_region
+  alb_allowed_cidrs = var.alb_allowed_cidrs
 }
 
 module "ecr_app" {
@@ -24,6 +25,24 @@ module "ecs_cluster" {
   source = "../../modules/ecs-cluster"
 
   name = "${var.project}-${var.environment}"
+}
+
+# Free: an empty secret. Its values are set with the AWS CLI.
+module "app_secrets" {
+  source = "../../modules/app-secrets"
+
+  name                 = "${var.project}-${var.environment}"
+  recovery_window_days = 0
+}
+
+# Stops a plan that asks for the app without a database.
+resource "terraform_data" "guard" {
+  lifecycle {
+    precondition {
+      condition     = !var.enable_app || var.enable_database
+      error_message = "enable_app requires enable_database to be true as well."
+    }
+  }
 }
 
 # Paid resource: only exists when enable_database is true.
@@ -60,4 +79,37 @@ module "migrator" {
 
   subnet_ids        = module.network.public_subnet_ids
   security_group_id = module.network.app_security_group_id
+}
+
+# Paid resources: load balancer and web service. Only exist when enable_app is true.
+module "web" {
+  count  = var.enable_app ? 1 : 0
+  source = "../../modules/web"
+
+  name   = "${var.project}-${var.environment}"
+  region = var.aws_region
+
+  vpc_id                = module.network.vpc_id
+  public_subnet_ids     = module.network.public_subnet_ids
+  alb_security_group_id = module.network.alb_security_group_id
+  app_security_group_id = module.network.app_security_group_id
+
+  cluster_name        = module.ecs_cluster.cluster_name
+  log_group_name      = module.ecs_cluster.log_group_name
+  execution_role_arn  = module.ecs_cluster.execution_role_arn
+  execution_role_name = module.ecs_cluster.execution_role_name
+
+  app_image   = "${module.ecr_app.repository_url}:${var.app_image_tag}"
+  redis_image = var.redis_image
+
+  db_host       = module.database[0].endpoint
+  db_port       = module.database[0].port
+  db_name       = module.database[0].db_name
+  db_secret_arn = module.database[0].secret_arn
+
+  app_secret_arn        = module.app_secrets.arn
+  documents_bucket_name = var.documents_bucket_name
+  gemini_model          = var.gemini_model
+
+  depends_on = [terraform_data.guard]
 }

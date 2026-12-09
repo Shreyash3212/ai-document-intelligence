@@ -32,6 +32,12 @@ variable "enable_database" {
   default     = false
 }
 
+variable "enable_app" {
+  description = "Create the load balancer and the web service. Costs money while they exist, so it is off by default. Requires enable_database."
+  type        = bool
+  default     = false
+}
+
 variable "db_instance_class" {
   description = "RDS instance class. db.t3.micro and db.t4g.micro are eligible on the Free plan."
   type        = string
@@ -42,4 +48,42 @@ variable "migrate_image_tag" {
   description = "Tag of the migrator image in ECR. Set it in terraform.tfvars."
   type        = string
   default     = ""
+}
+
+variable "app_image_tag" {
+  description = "Tag of the web app image in ECR. Set it in terraform.tfvars."
+  type        = string
+  default     = ""
+}
+
+variable "redis_image" {
+  description = "Redis sidecar image."
+  type        = string
+  default     = "public.ecr.aws/docker/library/redis:7-alpine"
+}
+
+variable "documents_bucket_name" {
+  description = "Existing S3 bucket that stores uploaded documents."
+  type        = string
+  default     = ""
+}
+
+variable "gemini_model" {
+  description = "Gemini model name for text generation. Not a secret."
+  type        = string
+  default     = ""
+}
+
+variable "alb_allowed_cidrs" {
+  description = "IPv4 CIDR ranges allowed to reach the load balancer, for example [\"203.0.113.7/32\"]. Must be PUBLIC addresses."
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+
+  validation {
+    condition = alltrue([
+      for cidr in var.alb_allowed_cidrs :
+      !can(regex("^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[0-1])\\.)", cidr))
+    ])
+    error_message = "alb_allowed_cidrs contains a private (RFC 1918) address. Use your PUBLIC IP from https://checkip.amazonaws.com followed by /32."
+  }
 }

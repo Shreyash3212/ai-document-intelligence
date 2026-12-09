@@ -1,0 +1,96 @@
+variable "name" {
+  type = string
+}
+
+variable "region" {
+  type = string
+}
+
+variable "vpc_id" {
+  type = string
+}
+
+variable "public_subnet_ids" {
+  type = list(string)
+}
+
+variable "alb_security_group_id" {
+  type = string
+}
+
+variable "app_security_group_id" {
+  type = string
+}
+
+variable "cluster_name" {
+  type = string
+}
+
+variable "log_group_name" {
+  type = string
+}
+
+variable "execution_role_arn" {
+  type = string
+}
+
+variable "execution_role_name" {
+  type = string
+}
+
+variable "app_image" {
+  description = "Full image reference for the web app, including a tag."
+  type        = string
+
+  validation {
+    condition     = !endswith(var.app_image, ":")
+    error_message = "The image has no tag. Set app_image_tag in terraform.tfvars."
+  }
+}
+
+variable "redis_image" {
+  description = "Redis image for the sidecar. The ECR Public mirror avoids Docker Hub pull limits."
+  type        = string
+  default     = "public.ecr.aws/docker/library/redis:7-alpine"
+}
+
+variable "db_host" {
+  type = string
+}
+
+variable "db_port" {
+  type = number
+}
+
+variable "db_name" {
+  type = string
+}
+
+variable "db_secret_arn" {
+  description = "RDS-managed secret holding the database username and password."
+  type        = string
+}
+
+variable "app_secret_arn" {
+  description = "Secret holding BETTER_AUTH_SECRET and GEMINI_API_KEY."
+  type        = string
+}
+
+variable "documents_bucket_name" {
+  description = "S3 bucket for uploaded documents."
+  type        = string
+}
+
+variable "gemini_model" {
+  type = string
+}
+
+variable "task_cpu" {
+  type    = string
+  default = "512"
+}
+
+variable "task_memory" {
+  type    = string
+  default = "1024"
+}

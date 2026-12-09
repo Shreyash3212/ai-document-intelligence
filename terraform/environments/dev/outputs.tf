@@ -46,6 +46,10 @@ output "log_group_name" {
   value = module.ecs_cluster.log_group_name
 }
 
+output "app_secret_name" {
+  value = module.app_secrets.name
+}
+
 output "db_identifier" {
   value = one(module.database[*].identifier)
 }
@@ -72,4 +76,16 @@ output "db_secret_arn" {
 
 output "migrate_run_command" {
   value = one(module.migrator[*].run_command)
+}
+
+output "app_url" {
+  value = one(module.web[*].app_url)
+}
+
+output "ecs_service_name" {
+  value = one(module.web[*].service_name)
+}
+
+output "target_group_arn" {
+  value = one(module.web[*].target_group_arn)
 }

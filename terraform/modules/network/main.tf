@@ -111,18 +111,22 @@ resource "aws_security_group" "database" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb_http" {
+  for_each = toset(var.alb_allowed_cidrs)
+
   security_group_id = aws_security_group.alb.id
-  description       = "HTTP from the internet (redirects to HTTPS)"
-  cidr_ipv4         = "0.0.0.0/0"
+  description       = "HTTP from allowed networks"
+  cidr_ipv4         = each.value
   from_port         = 80
   to_port           = 80
   ip_protocol       = "tcp"
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+  for_each = toset(var.alb_allowed_cidrs)
+
   security_group_id = aws_security_group.alb.id
-  description       = "HTTPS from the internet"
-  cidr_ipv4         = "0.0.0.0/0"
+  description       = "HTTPS from allowed networks"
+  cidr_ipv4         = each.value
   from_port         = 443
   to_port           = 443
   ip_protocol       = "tcp"
