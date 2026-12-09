@@ -87,3 +87,24 @@ variable "alb_allowed_cidrs" {
     error_message = "alb_allowed_cidrs contains a private (RFC 1918) address. Use your PUBLIC IP from https://checkip.amazonaws.com followed by /32."
   }
 }
+
+variable "app_domain" {
+  description = "Fully qualified subdomain for the app, for example docintel.example.com."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", var.app_domain))
+    error_message = "app_domain must be a lowercase fully qualified domain name, for example docintel.example.com."
+  }
+}
+
+variable "qa_mode" {
+  description = "rag uses embeddings and retrieval, full sends the whole document to the model."
+  type        = string
+  default     = "rag"
+
+  validation {
+    condition     = contains(["rag", "full"], var.qa_mode)
+    error_message = "qa_mode must be rag or full."
+  }
+}

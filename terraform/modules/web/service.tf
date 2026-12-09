@@ -67,7 +67,7 @@ resource "aws_ecs_task_definition" "app" {
       portMappings = [{ containerPort = 3000, protocol = "tcp" }]
 
       environment = [
-        { name = "APP_URL", value = "http://${aws_lb.this.dns_name}" },
+        { name = "APP_URL", value = "https://${var.app_domain}" },
         { name = "DB_HOST", value = var.db_host },
         { name = "DB_PORT", value = tostring(var.db_port) },
         { name = "DB_NAME", value = var.db_name },
@@ -77,7 +77,7 @@ resource "aws_ecs_task_definition" "app" {
         { name = "AWS_S3_BUCKET", value = var.documents_bucket_name },
         { name = "REDIS_URL", value = "redis://127.0.0.1:6379" },
         { name = "GEMINI_MODEL", value = var.gemini_model },
-        { name = "QA_MODE", value = "rag" },
+        { name = "QA_MODE", value = var.qa_mode },
       ]
 
       secrets = [
@@ -151,5 +151,5 @@ resource "aws_ecs_service" "app" {
     rollback = true
   }
 
-  depends_on = [aws_lb_listener.http]
+  depends_on = [aws_lb_listener.https, aws_lb_listener.http]
 }

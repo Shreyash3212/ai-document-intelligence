@@ -35,6 +35,13 @@ module "app_secrets" {
   recovery_window_days = 0
 }
 
+# Free: the HTTPS certificate. Validated once through a DNS record added at your DNS provider.
+module "certificate" {
+  source = "../../modules/certificate"
+
+  domain_name = var.app_domain
+}
+
 # Stops a plan that asks for the app without a database.
 resource "terraform_data" "guard" {
   lifecycle {
@@ -110,6 +117,9 @@ module "web" {
   app_secret_arn        = module.app_secrets.arn
   documents_bucket_name = var.documents_bucket_name
   gemini_model          = var.gemini_model
+
+  app_domain = var.app_domain
+  qa_mode    = var.qa_mode
 
   depends_on = [terraform_data.guard]
 }

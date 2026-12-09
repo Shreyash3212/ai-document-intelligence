@@ -89,3 +89,15 @@ output "ecs_service_name" {
 output "target_group_arn" {
   value = one(module.web[*].target_group_arn)
 }
+
+output "certificate_arn" {
+  value = module.certificate.arn
+}
+
+output "certificate_validation_records" {
+  value = module.certificate.validation_records
+}
+
+output "alb_dns_name" {
+  value = one(module.web[*].alb_dns_name)
+}

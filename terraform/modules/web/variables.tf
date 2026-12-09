@@ -94,3 +94,14 @@ variable "task_memory" {
   type    = string
   default = "1024"
 }
+
+variable "app_domain" {
+  description = "Fully qualified domain name the app is served from."
+  type        = string
+}
+
+variable "qa_mode" {
+  description = "rag uses embeddings and retrieval, full sends the whole document to the model."
+  type        = string
+  default     = "rag"
+}

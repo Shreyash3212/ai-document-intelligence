@@ -4,3 +4,4 @@ app_image_tag         = "REPLACE-WITH-IMAGE-TAG"
 documents_bucket_name = "REPLACE-WITH-BUCKET-NAME"
 gemini_model          = "REPLACE-WITH-MODEL-NAME"
 alb_allowed_cidrs     = ["0.0.0.0/0"]
+app_domain = "docintel.example.com"
