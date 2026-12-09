@@ -6,7 +6,6 @@ out
 .vscode
 .env*
 /storage
-/scripts
 *.md
 Dockerfile*
 docker-compose*.yml
@@ -17,3 +16,5 @@ coverage
 .DS_Store
 /terraform
 /.github
+/scripts/*
+!/scripts/migrate.mjs

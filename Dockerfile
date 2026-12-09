@@ -15,10 +15,15 @@ RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
 FROM base AS rds-ca
 ADD --chmod=0644 https://truststore.pki.rds.amazonaws.com/ap-south-1/ap-south-1-bundle.pem /certs/rds-ca-bundle.pem
 
-# ---- deps: install all dependencies (cached until package files change) ----
+# ---- deps: ALL dependencies, used only to build the app (cached until package files change) ----
 FROM base AS deps
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
+
+# ---- prod-deps: production dependencies only, used by the migrator ----
+FROM base AS prod-deps
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
 
 # ---- builder: compile the app ----
 FROM base AS builder
@@ -36,13 +41,14 @@ RUN DATABASE_URL=postgresql://build:build@localhost:5432/build \
 
 # ---- migrator: applies database migrations, then exits ----
 FROM runtime-base AS migrator
-COPY --from=deps /app/node_modules ./node_modules
-COPY package.json drizzle.config.ts ./
+ENV NODE_ENV=production
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY package.json ./
 COPY drizzle ./drizzle
-COPY src/db/schema ./src/db/schema
+COPY scripts/migrate.mjs ./scripts/migrate.mjs
 COPY --from=rds-ca /certs ./certs
 USER node
-CMD ["node_modules/.bin/drizzle-kit", "migrate"]
+CMD ["node", "scripts/migrate.mjs"]
 
 # ---- runner: the production image (kept last so it is the default target) ----
 FROM runtime-base AS runner
