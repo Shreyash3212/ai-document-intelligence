@@ -126,3 +126,9 @@ variable "monthly_budget_usd" {
   type        = number
   default     = 20
 }
+
+variable "deploy_role_arn" {
+  description = "If set, Terraform assumes this role to manage AWS resources."
+  type        = string
+  default     = null
+}

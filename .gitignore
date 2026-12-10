@@ -52,3 +52,10 @@ next-env.d.ts
 crash.log
 terraform.tfvars
 backend.hcl
+# Local files that must never be committed
+terraform-usage.txt
+backend.hcl
+terraform.tfvars
+*.tfstate
+*.tfstate.*
+.terraform/

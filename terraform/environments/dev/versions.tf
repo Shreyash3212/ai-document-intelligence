@@ -19,7 +19,14 @@ terraform {
 provider "aws" {
   region  = var.aws_region
   profile = var.aws_profile
+  dynamic "assume_role" {
+    for_each = var.deploy_role_arn == null ? [] : [var.deploy_role_arn]
 
+    content {
+      role_arn     = assume_role.value
+      session_name = "terraform-dev"
+    }
+  }
   default_tags {
     tags = {
       Project     = var.project

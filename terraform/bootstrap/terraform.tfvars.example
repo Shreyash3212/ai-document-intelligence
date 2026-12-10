@@ -1,0 +1,3 @@
+aws_profile           = "docintel-tf"
+state_bucket_name     = "your-terraform-state-bucket"
+documents_bucket_name = "your-documents-bucket"
