@@ -132,3 +132,9 @@ variable "deploy_role_arn" {
   type        = string
   default     = null
 }
+
+variable "permissions_boundary_arn" {
+  description = "ARN of the permission boundary attached to the IAM roles Terraform creates."
+  type        = string
+  default     = null
+}

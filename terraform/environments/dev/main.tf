@@ -22,9 +22,9 @@ module "ecr_migrate" {
 
 # Free: a cluster, a log group and an IAM role.
 module "ecs_cluster" {
-  source = "../../modules/ecs-cluster"
-
-  name = "${var.project}-${var.environment}"
+  source                   = "../../modules/ecs-cluster"
+  permissions_boundary_arn = var.permissions_boundary_arn
+  name                     = "${var.project}-${var.environment}"
 }
 
 # Free: an empty secret. Its values are set with the AWS CLI.
@@ -90,11 +90,11 @@ module "migrator" {
 
 # Paid resources: load balancer and web service. Only exist when enable_app is true.
 module "web" {
-  count  = var.enable_app ? 1 : 0
-  source = "../../modules/web"
-
-  name   = "${var.project}-${var.environment}"
-  region = var.aws_region
+  count                    = var.enable_app ? 1 : 0
+  source                   = "../../modules/web"
+  permissions_boundary_arn = var.permissions_boundary_arn
+  name                     = "${var.project}-${var.environment}"
+  region                   = var.aws_region
 
   vpc_id                = module.network.vpc_id
   public_subnet_ids     = module.network.public_subnet_ids
@@ -153,12 +153,12 @@ module "observability" {
 # Free: lets GitHub Actions push images to ECR with short-lived credentials. No stored keys.
 # Only created once github_oidc_subjects is filled in.
 module "github_oidc" {
-  count  = length(var.github_oidc_subjects) > 0 ? 1 : 0
-  source = "../../modules/github-oidc"
-
-  name             = "${var.project}-${var.environment}"
-  allowed_subjects = var.github_oidc_subjects
-  repository_arns  = [module.ecr_app.repository_arn, module.ecr_migrate.repository_arn]
+  count                    = length(var.github_oidc_subjects) > 0 ? 1 : 0
+  source                   = "../../modules/github-oidc"
+  permissions_boundary_arn = var.permissions_boundary_arn
+  name                     = "${var.project}-${var.environment}"
+  allowed_subjects         = var.github_oidc_subjects
+  repository_arns          = [module.ecr_app.repository_arn, module.ecr_migrate.repository_arn]
 }
 
 # Free-ish, always on: a record of every API call in the account (one trail of management events).

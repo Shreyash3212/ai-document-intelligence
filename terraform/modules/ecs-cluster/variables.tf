@@ -8,3 +8,9 @@ variable "log_retention_days" {
   type        = number
   default     = 7
 }
+
+variable "permissions_boundary_arn" {
+  description = "Permission boundary attached to the IAM roles this module creates. Null means none."
+  type        = string
+  default     = null
+}

@@ -116,3 +116,9 @@ variable "db_app_user" {
   type        = string
   default     = "docintel_app"
 }
+
+variable "permissions_boundary_arn" {
+  description = "Permission boundary attached to the IAM roles this module creates. Null means none."
+  type        = string
+  default     = null
+}
