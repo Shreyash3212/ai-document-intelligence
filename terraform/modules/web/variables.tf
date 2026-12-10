@@ -105,3 +105,14 @@ variable "qa_mode" {
   type        = string
   default     = "rag"
 }
+
+variable "db_resource_id" {
+  description = "DbiResourceId of the database instance, used to scope IAM database login."
+  type        = string
+}
+
+variable "db_app_user" {
+  description = "The least-privilege database user the app logs in as."
+  type        = string
+  default     = "docintel_app"
+}

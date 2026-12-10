@@ -22,3 +22,8 @@ output "secret_arn" {
   description = "ARN of the Secrets Manager secret that holds the master credentials."
   value       = aws_db_instance.this.master_user_secret[0].secret_arn
 }
+
+output "resource_id" {
+  description = "The DbiResourceId, used to scope IAM database authentication."
+  value       = aws_db_instance.this.resource_id
+}

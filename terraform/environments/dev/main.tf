@@ -114,6 +114,7 @@ module "web" {
   db_name       = module.database[0].db_name
   db_secret_arn = module.database[0].secret_arn
 
+  db_resource_id        = module.database[0].resource_id
   app_secret_arn        = module.app_secrets.arn
   documents_bucket_name = var.documents_bucket_name
   gemini_model          = var.gemini_model

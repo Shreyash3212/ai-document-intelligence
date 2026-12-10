@@ -1,3 +1,5 @@
+data "aws_caller_identity" "current" {}
+
 data "aws_iam_policy_document" "ecs_tasks_assume" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -29,7 +31,24 @@ resource "aws_iam_role_policy" "task_documents_bucket" {
   })
 }
 
-# The execution role (shared) also needs to read the two secrets injected at startup.
+# Lets the app log in to the database with a short-lived IAM token, as ONE
+# specific database user on ONE specific instance.
+resource "aws_iam_role_policy" "task_database_connect" {
+  name = "${var.name}-app-database-connect"
+  role = aws_iam_role.task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["rds-db:connect"]
+      Resource = ["arn:aws:rds-db:${var.region}:${data.aws_caller_identity.current.account_id}:dbuser:${var.db_resource_id}/${var.db_app_user}"]
+    }]
+  })
+}
+
+# The execution role (shared) reads only the application secret at startup.
+# The database master secret is deliberately NOT readable by the app.
 resource "aws_iam_role_policy" "execution_read_secrets" {
   name = "${var.name}-web-read-secrets"
   role = var.execution_role_name
@@ -39,7 +58,7 @@ resource "aws_iam_role_policy" "execution_read_secrets" {
     Statement = [{
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue"]
-      Resource = [var.db_secret_arn, var.app_secret_arn]
+      Resource = [var.app_secret_arn]
     }]
   })
 }
@@ -68,9 +87,11 @@ resource "aws_ecs_task_definition" "app" {
 
       environment = [
         { name = "APP_URL", value = "https://${var.app_domain}" },
+        { name = "DB_AUTH", value = "iam" },
         { name = "DB_HOST", value = var.db_host },
         { name = "DB_PORT", value = tostring(var.db_port) },
         { name = "DB_NAME", value = var.db_name },
+        { name = "DB_USER", value = var.db_app_user },
         { name = "DB_SSL_CA_FILE", value = "/app/certs/rds-ca-bundle.pem" },
         { name = "STORAGE_PROVIDER", value = "s3" },
         { name = "AWS_REGION", value = var.region },
@@ -81,8 +102,6 @@ resource "aws_ecs_task_definition" "app" {
       ]
 
       secrets = [
-        { name = "DB_USER", valueFrom = "${var.db_secret_arn}:username::" },
-        { name = "DB_PASSWORD", valueFrom = "${var.db_secret_arn}:password::" },
         { name = "BETTER_AUTH_SECRET", valueFrom = "${var.app_secret_arn}:BETTER_AUTH_SECRET::" },
         { name = "GEMINI_API_KEY", valueFrom = "${var.app_secret_arn}:GEMINI_API_KEY::" },
       ]
@@ -121,7 +140,10 @@ resource "aws_ecs_task_definition" "app" {
     },
   ])
 
-  depends_on = [aws_iam_role_policy.execution_read_secrets]
+  depends_on = [
+    aws_iam_role_policy.execution_read_secrets,
+    aws_iam_role_policy.task_database_connect,
+  ]
 }
 
 resource "aws_ecs_service" "app" {
