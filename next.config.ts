@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { securityHeaderRules } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -13,6 +14,10 @@ const nextConfig: NextConfig = {
     },
   },
   output: "standalone",
+  poweredByHeader: false,
+  async headers() {
+    return securityHeaderRules(process.env.NODE_ENV === "development");
+  },
 };
 
 export default nextConfig;
