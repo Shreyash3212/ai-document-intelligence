@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool, type PoolConfig } from "pg";
 import { env } from "../config/env";
+import { createIamPasswordProvider } from "./iam-auth";
 import * as schema from "./schema";
 
 const globalForDb = globalThis as unknown as { pgPool?: Pool };
@@ -12,6 +13,30 @@ function buildPoolConfig(): PoolConfig {
     : undefined;
 
   const common = { ssl, connectionTimeoutMillis: 10_000 };
+
+  if (env.DB_AUTH === "iam") {
+    const { DB_HOST: host, DB_USER: user, AWS_REGION: region } = env;
+
+    // The environment schema already guarantees these; this narrows the types.
+    if (!host || !user || !region) {
+      throw new Error("DB_AUTH=iam needs DB_HOST, DB_USER and AWS_REGION");
+    }
+
+    return {
+      host,
+      port: env.DB_PORT,
+      database: env.DB_NAME,
+      user,
+      // node-postgres calls this for every new connection.
+      password: createIamPasswordProvider({
+        hostname: host,
+        port: env.DB_PORT,
+        username: user,
+        region,
+      }),
+      ...common,
+    };
+  }
 
   if (env.DB_HOST) {
     return {
