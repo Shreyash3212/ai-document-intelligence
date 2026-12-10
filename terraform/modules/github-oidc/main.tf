@@ -50,6 +50,7 @@ data "aws_iam_policy_document" "ci" {
       "ecr:UploadLayerPart",
       "ecr:CompleteLayerUpload",
       "ecr:PutImage",
+      "ecr:BatchGetImage",
       "ecr:DescribeImages",
       "ecr:DescribeImageScanFindings",
     ]
