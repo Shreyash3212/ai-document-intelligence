@@ -120,3 +120,9 @@ variable "github_oidc_subjects" {
   type        = list(string)
   default     = []
 }
+
+variable "monthly_budget_usd" {
+  description = "Monthly gross usage limit for the cost budget, in US dollars."
+  type        = number
+  default     = 20
+}

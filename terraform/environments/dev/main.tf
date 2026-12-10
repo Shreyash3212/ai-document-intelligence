@@ -160,3 +160,21 @@ module "github_oidc" {
   allowed_subjects = var.github_oidc_subjects
   repository_arns  = [module.ecr_app.repository_arn, module.ecr_migrate.repository_arn]
 }
+
+# Free-ish, always on: a record of every API call in the account (one trail of management events).
+module "audit_trail" {
+  source = "../../modules/audit-trail"
+
+  name   = "${var.project}-${var.environment}"
+  region = var.aws_region
+}
+
+# Free: monthly gross-usage budget with email alerts. Needs an email address.
+module "budget" {
+  count  = var.alarm_email != "" ? 1 : 0
+  source = "../../modules/budget"
+
+  name              = "${var.project}-${var.environment}"
+  monthly_limit_usd = var.monthly_budget_usd
+  emails            = [var.alarm_email]
+}

@@ -109,3 +109,11 @@ output "alerts_topic_arn" {
 output "github_ci_role_arn" {
   value = one(module.github_oidc[*].role_arn)
 }
+
+output "audit_trail_bucket" {
+  value = module.audit_trail.bucket_name
+}
+
+output "audit_trail_name" {
+  value = module.audit_trail.trail_name
+}
