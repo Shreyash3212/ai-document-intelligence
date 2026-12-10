@@ -100,4 +100,38 @@ data "aws_iam_policy_document" "iam" {
     actions   = ["iam:*"]
     resources = [local.deploy_role_arn, local.deploy_policy_arn]
   }
+
+  # Defense in depth: even if a future edit widens an allow, these denies still hold.
+  statement {
+    sid    = "NeverChangeTheAuditBucket"
+    effect = "Deny"
+    actions = [
+      "s3:PutBucketPolicy",
+      "s3:DeleteBucketPolicy",
+      "s3:PutBucketPublicAccessBlock",
+      "s3:PutEncryptionConfiguration",
+      "s3:PutLifecycleConfiguration",
+      "s3:PutBucketVersioning",
+      "s3:DeleteBucket",
+      "s3:DeleteObject",
+      "s3:DeleteObjectVersion",
+    ]
+    resources = [
+      "arn:aws:s3:::${local.prefix}-cloudtrail-*",
+      "arn:aws:s3:::${local.prefix}-cloudtrail-*/*",
+    ]
+  }
+
+  statement {
+    sid    = "NeverChangeTheAuditTrail"
+    effect = "Deny"
+    actions = [
+      "cloudtrail:StopLogging",
+      "cloudtrail:DeleteTrail",
+      "cloudtrail:UpdateTrail",
+      "cloudtrail:PutEventSelectors",
+      "cloudtrail:PutInsightSelectors",
+    ]
+    resources = ["*"]
+  }
 }

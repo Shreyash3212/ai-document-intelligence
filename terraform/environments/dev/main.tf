@@ -161,12 +161,13 @@ module "github_oidc" {
   repository_arns          = [module.ecr_app.repository_arn, module.ecr_migrate.repository_arn]
 }
 
-# Free-ish, always on: a record of every API call in the account (one trail of management events).
-module "audit_trail" {
-  source = "../../modules/audit-trail"
+# The audit trail moved to the bootstrap stack. Forget it here WITHOUT destroying it.
+removed {
+  from = module.audit_trail
 
-  name   = "${var.project}-${var.environment}"
-  region = var.aws_region
+  lifecycle {
+    destroy = false
+  }
 }
 
 # Free: monthly gross-usage budget with email alerts. Needs an email address.

@@ -94,18 +94,4 @@ data "aws_iam_policy_document" "observability" {
     ]
     resources = ["*"]
   }
-
-  # Deliberately missing: StopLogging and DeleteTrail. This role cannot blind the audit log.
-  statement {
-    sid = "ManageAuditTrail"
-    actions = [
-      "cloudtrail:CreateTrail",
-      "cloudtrail:UpdateTrail",
-      "cloudtrail:StartLogging",
-      "cloudtrail:PutEventSelectors",
-      "cloudtrail:AddTags",
-      "cloudtrail:RemoveTags",
-    ]
-    resources = ["arn:aws:cloudtrail:${local.region}:${local.account_id}:trail/${local.prefix}-*"]
-  }
 }

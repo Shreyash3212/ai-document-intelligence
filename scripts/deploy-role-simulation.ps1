@@ -59,6 +59,9 @@ Check "remove a permission boundary" "iam:DeleteRolePermissionsBoundary" $projec
 Check "edit the deploy role's own permissions" "iam:PutRolePolicy" $roleArn "denied"
 Check "create an IAM user" "iam:CreateUser" "arn:aws:iam::${account}:user/intruder" "denied"
 Check "stop the audit trail" "cloudtrail:StopLogging" "arn:aws:cloudtrail:${Region}:${account}:trail/$Prefix-audit" "denied"
+Check "change the audit bucket policy" "s3:PutBucketPolicy" "arn:aws:s3:::${Prefix}-cloudtrail-${account}" "denied"
+Check "delete an audit log file" "s3:DeleteObject" "arn:aws:s3:::${Prefix}-cloudtrail-${account}/AWSLogs/x/y.json.gz" "denied"
+Check "reconfigure the audit trail" "cloudtrail:UpdateTrail" "arn:aws:cloudtrail:${Region}:${account}:trail/$Prefix-audit" "denied"
 Check "read a secret value" "secretsmanager:GetSecretValue" "arn:aws:secretsmanager:${Region}:${account}:secret:$Prefix/app-AbCdEf" "denied"
 Check "write the bootstrap state" "s3:PutObject" "arn:aws:s3:::$StateBucket/docintel/bootstrap/terraform.tfstate" "denied"
 

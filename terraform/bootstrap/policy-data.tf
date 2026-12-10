@@ -114,23 +114,4 @@ data "aws_iam_policy_document" "data" {
     actions   = ["s3:ListAllMyBuckets"]
     resources = ["*"]
   }
-
-  # The audit-log bucket: can configure it, but cannot read or delete the logs.
-  statement {
-    sid = "ManageAuditBucket"
-    actions = [
-      "s3:CreateBucket",
-      "s3:DeleteBucket",
-      "s3:PutBucketPublicAccessBlock",
-      "s3:PutEncryptionConfiguration",
-      "s3:PutLifecycleConfiguration",
-      "s3:PutBucketPolicy",
-      "s3:DeleteBucketPolicy",
-      "s3:PutBucketVersioning",
-      "s3:PutBucketTagging",
-      "s3:Get*",
-      "s3:ListBucket",
-    ]
-    resources = ["arn:aws:s3:::${local.prefix}-cloudtrail-*"]
-  }
 }
