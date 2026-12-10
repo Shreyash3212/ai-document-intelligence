@@ -20,10 +20,14 @@ FROM base AS deps
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 
-# ---- prod-deps: production dependencies only, used by the migrator ----
-FROM base AS prod-deps
-COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
+# ---- migrator-deps: only what the migration script imports, at the exact lockfile versions ----
+FROM base AS migrator-deps
+COPY package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm \
+    DRIZZLE_ORM_VERSION="$(node -p "require('./package-lock.json').packages['node_modules/drizzle-orm'].version")" && \
+    PG_VERSION="$(node -p "require('./package-lock.json').packages['node_modules/pg'].version")" && \
+    printf '{"name":"migrator","private":true}' > package.json && \
+    npm install --omit=dev --no-audit --no-fund --save-exact "drizzle-orm@${DRIZZLE_ORM_VERSION}" "pg@${PG_VERSION}"
 
 # ---- builder: compile the app ----
 FROM base AS builder
@@ -42,8 +46,7 @@ RUN DATABASE_URL=postgresql://build:build@localhost:5432/build \
 # ---- migrator: applies database migrations, then exits ----
 FROM runtime-base AS migrator
 ENV NODE_ENV=production
-COPY --from=prod-deps /app/node_modules ./node_modules
-COPY package.json ./
+COPY --from=migrator-deps /app/node_modules ./node_modules
 COPY drizzle ./drizzle
 COPY scripts/migrate.mjs ./scripts/migrate.mjs
 COPY --from=rds-ca /certs ./certs
