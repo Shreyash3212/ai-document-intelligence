@@ -37,10 +37,12 @@ data "aws_iam_policy_document" "compute" {
     resources = [local.ecr_repository_arns]
   }
 
-  # Registering a task definition does not support resource-level permissions.
+  # Registering and deregistering task definitions do not support resource-level permissions.
+  # This is safe: iam:PassRole is limited to project roles, so a task definition
+  # cannot be given a more powerful role.
   statement {
-    sid       = "RegisterTaskDefinitions"
-    actions   = ["ecs:RegisterTaskDefinition"]
+    sid       = "RegisterAndDeregisterTaskDefinitions"
+    actions   = ["ecs:RegisterTaskDefinition", "ecs:DeregisterTaskDefinition"]
     resources = ["*"]
   }
 
@@ -54,7 +56,6 @@ data "aws_iam_policy_document" "compute" {
       "ecs:CreateService",
       "ecs:UpdateService",
       "ecs:DeleteService",
-      "ecs:DeregisterTaskDefinition",
       "ecs:RunTask",
       "ecs:StopTask",
       "ecs:TagResource",

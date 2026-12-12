@@ -49,6 +49,18 @@ Check "attach the ECS execution policy" "iam:AttachRolePolicy" $projectRole "all
 Check "write this environment's state" "s3:PutObject" "arn:aws:s3:::$StateBucket/docintel/dev/terraform.tfstate" "allowed"
 
 Write-Host ""
+Check "create the load balancer" "elasticloadbalancing:CreateLoadBalancer" "arn:aws:elasticloadbalancing:${Region}:${account}:loadbalancer/app/$Prefix-alb/abc123" "allowed"
+Check "create the target group" "elasticloadbalancing:CreateTargetGroup" "arn:aws:elasticloadbalancing:${Region}:${account}:targetgroup/$Prefix-app/abc123" "allowed"
+Check "create a listener" "elasticloadbalancing:CreateListener" "arn:aws:elasticloadbalancing:${Region}:${account}:loadbalancer/app/$Prefix-alb/abc123" "allowed"
+Check "register a task definition" "ecs:RegisterTaskDefinition" "*" "allowed"
+Check "create the database subnet group" "rds:CreateDBSubnetGroup" "arn:aws:rds:${Region}:${account}:subgrp:$Prefix-db" "allowed"
+Check "create a secret" "secretsmanager:CreateSecret" "arn:aws:secretsmanager:${Region}:${account}:secret:$Prefix/app-AbCdEf" "allowed"
+Check "create an alarm" "cloudwatch:PutMetricAlarm" "arn:aws:cloudwatch:${Region}:${account}:alarm:$Prefix-target-5xx" "allowed"
+Check "create the dashboard" "cloudwatch:PutDashboard" "arn:aws:cloudwatch::${account}:dashboard/$Prefix" "allowed"
+Check "create the log metric filter" "logs:PutMetricFilter" "arn:aws:logs:${Region}:${account}:log-group:/ecs/${Prefix}:*" "allowed"
+Check "put an inline policy on a project role" "iam:PutRolePolicy" $projectRole "allowed"
+Check "pass a project role to ECS tasks" "iam:PassRole" $projectRole "allowed" @("ContextKeyName=iam:PassedToService,ContextKeyValues=ecs-tasks.amazonaws.com,ContextKeyType=string")
+Check "deregister a task definition" "ecs:DeregisterTaskDefinition" "*" "allowed"
 Write-Host "== Should be DENIED =="
 Check "launch an EC2 instance" "ec2:RunInstances" "*" "denied" @($regionContext)
 Check "create a Lambda function" "lambda:CreateFunction" "*" "denied"
@@ -62,6 +74,7 @@ Check "stop the audit trail" "cloudtrail:StopLogging" "arn:aws:cloudtrail:${Regi
 Check "change the audit bucket policy" "s3:PutBucketPolicy" "arn:aws:s3:::${Prefix}-cloudtrail-${account}" "denied"
 Check "delete an audit log file" "s3:DeleteObject" "arn:aws:s3:::${Prefix}-cloudtrail-${account}/AWSLogs/x/y.json.gz" "denied"
 Check "reconfigure the audit trail" "cloudtrail:UpdateTrail" "arn:aws:cloudtrail:${Region}:${account}:trail/$Prefix-audit" "denied"
+Check "pass a project role to Lambda" "iam:PassRole" $projectRole "denied" @("ContextKeyName=iam:PassedToService,ContextKeyValues=lambda.amazonaws.com,ContextKeyType=string")
 Check "read a secret value" "secretsmanager:GetSecretValue" "arn:aws:secretsmanager:${Region}:${account}:secret:$Prefix/app-AbCdEf" "denied"
 Check "write the bootstrap state" "s3:PutObject" "arn:aws:s3:::$StateBucket/docintel/bootstrap/terraform.tfstate" "denied"
 

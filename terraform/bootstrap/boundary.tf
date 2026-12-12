@@ -42,6 +42,19 @@ data "aws_iam_policy_document" "boundary" {
     actions   = ["rds-db:connect"]
     resources = ["arn:aws:rds-db:${local.region}:${local.account_id}:dbuser:*/${var.app_database_user}"]
   }
+
+  # Reading secrets means decrypting them, but only through Secrets Manager.
+  statement {
+    sid       = "DecryptSecretsThroughSecretsManager"
+    actions   = ["kms:Decrypt", "kms:DescribeKey"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["secretsmanager.${local.region}.amazonaws.com"]
+    }
+  }
 }
 
 resource "aws_iam_policy" "boundary" {
