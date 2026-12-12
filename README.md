@@ -154,16 +154,18 @@ Dockerfile                Multi-stage build (runner and migrator targets)
 docker-compose.yml        Local Postgres and Redis (plus app and tools profiles)
 ```
 
+The PowerShell helper scripts take your bucket names from the `DOCINTEL_STATE_BUCKET` and `DOCINTEL_DOCS_BUCKET` environment variables (or from the `-StateBucket` and `-DocumentsBucket` parameters), and run with `powershell -ExecutionPolicy Bypass -File scripts\<name>.ps1`.
+
 ## Run it locally
 
 Requirements: Node.js 22, Docker, and a Gemini API key (or a Groq key for `full` mode).
 
 ```bash
 npm install
-docker compose up -d postgres redis
-# create .env.local (see Configuration), then apply the migrations
-# using the "tools" profile in docker-compose.yml
-npm run dev
+docker compose up -d postgres redis      # Postgres on host port 5433, Redis on 6380
+# create .env.local (see Configuration), then:
+docker compose --profile tools run --rm migrate   # applies migrations, creates the app role
+npm run dev                              # http://localhost:3000
 ```
 
 Quality checks:
@@ -174,6 +176,8 @@ npx tsc --noEmit    # type check
 npm run lint
 npm run build
 ```
+
+Other scripts: `npm run db:generate` creates a migration from schema changes, and `npm run db:migrate` applies migrations with drizzle-kit directly. An `app` profile in `docker-compose.yml` runs the production image against the same Postgres and Redis.
 
 ## Configuration
 
