@@ -16,7 +16,7 @@
     "@aws-sdk/rds-signer": "^3.1188.0",
     "@better-auth/core": "^1.7.30",
     "@better-auth/drizzle-adapter": "^1.7.30",
-    "@google/genai": "^3.6.1",
+    "@google/genai": "^3.8.0",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "ioredis": "^6.1.1",
