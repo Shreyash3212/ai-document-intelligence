@@ -4,10 +4,15 @@
 #>
 param(
   [string]$Profile = "docintel-tf",
-  [string]$StateBucket = "docintel-tfstate-hulk-07",
-  [string]$DocumentsBucket = "dev12-s3-demo-bucket",
+  [string]$StateBucket = $env:DOCINTEL_STATE_BUCKET,
+  [string]$DocumentsBucket = $env:DOCINTEL_DOCS_BUCKET,
   [string]$Region = "ap-south-1"
 )
+
+if (-not $StateBucket -or -not $DocumentsBucket) {
+  Write-Host "Set -StateBucket and -DocumentsBucket, or the DOCINTEL_STATE_BUCKET and DOCINTEL_DOCS_BUCKET environment variables."
+  exit 1
+}
 
 $script:failures = 0
 $script:warnings = 0

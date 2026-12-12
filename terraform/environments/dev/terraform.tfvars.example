@@ -8,5 +8,5 @@ app_domain = "docintel.example.com"
 alarm_email = "you@example.com"
 github_oidc_subjects = ["repo:OWNER/REPO:ref:refs/heads/main"]
 monthly_budget_usd    = 20
-deploy_role_arn          = "arn:aws:iam::058973357721:role/docintel-terraform-deploy"
-permissions_boundary_arn = "arn:aws:iam::058973357721:policy/docintel-dev-boundary"
+deploy_role_arn          = "arn:aws:iam::<account-id>:role/docintel-terraform-deploy"
+permissions_boundary_arn = "arn:aws:iam::<account-id>:policy/docintel-dev-boundary"

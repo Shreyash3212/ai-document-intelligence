@@ -7,8 +7,13 @@ param(
   [string]$Region = "ap-south-1",
   [string]$RoleName = "docintel-terraform-deploy",
   [string]$Prefix = "docintel-dev",
-  [string]$StateBucket = "docintel-tfstate-hulk-07"
+  [string]$StateBucket = $env:DOCINTEL_STATE_BUCKET
 )
+
+if (-not $StateBucket) {
+  Write-Host "Set -StateBucket or the DOCINTEL_STATE_BUCKET environment variable."
+  exit 1
+}
 
 $account = (& aws sts get-caller-identity --query Account --output text --profile $Profile)
 $roleArn = "arn:aws:iam::${account}:role/$RoleName"
