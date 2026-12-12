@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1178.0",
+    "@aws-sdk/client-s3": "^3.1187.0",
     "@aws-sdk/rds-signer": "^3.1188.0",
     "@better-auth/core": "^1.7.30",
     "@better-auth/drizzle-adapter": "^1.7.30",
